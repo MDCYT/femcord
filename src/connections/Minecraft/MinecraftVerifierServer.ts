@@ -6,7 +6,7 @@ import { emitEvent } from "@spacebar/util";
 export function writeVarInt(value: number): Buffer {
     const bytes: number[] = [];
     do {
-        let temp = value & 0x7F;
+        let temp = value & 0x7f;
         value >>>= 7;
         if (value !== 0) temp |= 0x80;
         bytes.push(temp);
@@ -21,7 +21,7 @@ export function readVarInt(buffer: Buffer, offset = 0): { value: number; bytesRe
     while (true) {
         if (offset + bytesRead >= buffer.length) return null;
         const b = buffer[offset + bytesRead++];
-        res |= (b & 0x7F) << shift;
+        res |= (b & 0x7f) << shift;
         shift += 7;
         if ((b & 0x80) === 0) break;
         if (shift > 35) throw new Error("VarInt too big");
@@ -64,7 +64,7 @@ export function rsaDecryptPkcs1(privateKey: string, encrypted: Buffer): Buffer {
             key: privateKey,
             padding: crypto.constants.RSA_NO_PADDING,
         },
-        encrypted
+        encrypted,
     );
 
     let sepIndex = 2;
@@ -329,7 +329,9 @@ export class MinecraftVerifierServer {
 
     private handleClient(socket: net.Socket): void {
         socket.setTimeout(15000, () => {
-            try { socket.destroy(); } catch {}
+            try {
+                socket.destroy();
+            } catch {}
         });
 
         let buffer = Buffer.alloc(0);
@@ -409,13 +411,7 @@ export class MinecraftVerifierServer {
                         username = parsedUser?.value || "Player";
                         verifyToken = crypto.randomBytes(4);
 
-                        const encReq = Buffer.concat([
-                            writeString(""),
-                            writeVarInt(publicKey.length),
-                            publicKey,
-                            writeVarInt(verifyToken.length),
-                            verifyToken,
-                        ]);
+                        const encReq = Buffer.concat([writeString(""), writeVarInt(publicKey.length), publicKey, writeVarInt(verifyToken.length), verifyToken]);
 
                         try {
                             socket.write(writePacket(0x01, encReq));
@@ -467,7 +463,7 @@ export class MinecraftVerifierServer {
                         try {
                             const mojangRes = await fetch(
                                 `https://sessionserver.mojang.com/session/minecraft/hasJoined?username=${encodeURIComponent(username)}&serverId=${digest}`,
-                                { signal: AbortSignal.timeout(10000) }
+                                { signal: AbortSignal.timeout(10000) },
                             );
                             if (mojangRes.ok) {
                                 mojangData = (await mojangRes.json()) as { id: string; name: string };
@@ -502,7 +498,9 @@ export class MinecraftVerifierServer {
                             const p = writePacket(0x00, writeString(JSON.stringify(responseMsg)));
                             socket.write(clientCipher.update(p));
                             setTimeout(() => {
-                                try { socket.end(); } catch {}
+                                try {
+                                    socket.end();
+                                } catch {}
                             }, 250);
                         } catch {}
                         return;
